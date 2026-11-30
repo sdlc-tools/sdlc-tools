@@ -24,7 +24,8 @@
     "node": ">=22.13"
   },
   "bin": {
-    "sdlc-forgejo": "./dist/bin.js"
+    "sdlc-forgejo": "./dist/bin.js",
+    "git-credential-sdlc-forgejo": "./dist/git-credential-bin.js"
   },
   "exports": {
     ".": {

@@ -223,3 +223,33 @@ With `--json` the reasons are in `error.details.violations`, and the unmet polic
 ## Compatibility
 
 Works with Forgejo and with Gitea servers that offer the same REST API (`/api/v1`) and OAuth2 provider (`/login/oauth/authorize`, `/login/oauth/access_token`). It is verified against Forgejo 15, including signing in with OAuth, requesting reviewers and merging with an OAuth token, and the merge policy: commit statuses read across pages, approvals that stay valid only for the commit they were written on, and merging by merge commit or squash.
+
+### HTTPS Git authentication
+
+To use the same PAT for the CLI and Git, put it in the private per-user
+`~/.sdlc-tools/forgejo.json` file with permissions `0600` and directory
+permissions `0700`. This file contains a plaintext secret. Keep it outside
+repositories and shared backups.
+
+```json
+{
+  "origin": "https://forgejo.example.com",
+  "token": "<personal access token>"
+}
+```
+
+The CLI uses this file for the matching HTTPS origin and disables OS credential
+storage commands while the file is present. Configure the bundled Git helper
+for the same host. Replace the example host and username:
+
+```sh
+git config --global credential.https://forgejo.example.com.username my-user
+git config --global --unset-all credential.https://forgejo.example.com.helper
+git config --global --add credential.https://forgejo.example.com.helper ""
+git config --global --add credential.https://forgejo.example.com.helper "sdlc-forgejo forgejo.example.com"
+```
+
+The empty helper entry clears inherited helpers for this host. The helper
+supplies the token only for HTTPS requests matching the explicitly configured
+host and ignores Git's store and erase requests. With no token file, the helper
+can also use `SDLC_FORGEJO_TOKEN` from the calling process environment.
