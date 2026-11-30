@@ -1,5 +1,11 @@
 # @sdlc-tools/forgejo
 
+## 0.3.0
+
+### Minor Changes
+
+- [#55](https://github.com/sdlc-tools/sdlc-tools/pull/55) [`506b674`](https://github.com/sdlc-tools/sdlc-tools/commit/506b67403f12f6d6ab310bf786a30732f7221a09) Thanks [@Seungwoo321](https://github.com/Seungwoo321)! - Add an HTTPS Git credential helper that reads a Forgejo personal access token from a private per-user file or the environment. The Forgejo CLI shares the file and uses its token only for the configured HTTPS origin.
+
 ## 0.2.2
 
 ### Patch Changes
