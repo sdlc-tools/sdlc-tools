@@ -17,6 +17,7 @@ import {
 } from '@sdlc-tools/core';
 import { ForgejoApi } from './api.js';
 import { LOGIN_COMMAND, TOOL } from './settings.js';
+import { readTokenFile, TOKEN_FILE } from './token-file.js';
 
 /** The OAuth application a sign-in used is kept next to the credential so that renewing needs no configuration. */
 const CLIENT_TOOL = 'forgejo-client';
@@ -33,7 +34,7 @@ export interface Session {
   readonly server: ServerUrl;
   readonly target: CredentialTarget;
   readonly api: ForgejoApi;
-  readonly resolved: ResolvedCredential;
+  readonly resolved: ResolvedCredential | (Omit<ResolvedCredential, 'source'> & { source: 'file' });
   /** Present when the credential is an OAuth sign-in; reading it after a request shows the renewed tokens. */
   readonly oauth: OAuthSession | undefined;
 }
@@ -101,6 +102,25 @@ export async function openSession(
   settings: ConnectionSettings,
 ): Promise<Session> {
   const { server, target } = targetFor(settings);
+  const tokenFile = await readTokenFile(context.homedir, context.platform);
+  if (tokenFile) {
+    if (tokenFile.origin !== server.origin) {
+      throw new CliError('auth', `The Forgejo server does not match ${TOKEN_FILE}.`, {
+        code: 'token_file_origin_mismatch',
+      });
+    }
+    return {
+      server,
+      target,
+      api: createApi(context, server, bearerAuth(tokenFile.token)),
+      resolved: {
+        credential: { kind: 'token', token: tokenFile.token },
+        source: 'file',
+        account: credentialAccount(target),
+      },
+      oauth: undefined,
+    };
+  }
   const resolved = await resolveCredential(context, {
     ...target,
     tokenEnv: TOKEN_ENV,
