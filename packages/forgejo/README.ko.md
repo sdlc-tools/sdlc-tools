@@ -225,3 +225,31 @@ Forgejo 는 제목에서 초안을 판단합니다. 제목이 서버가 정한 �
 ## 호환성
 
 같은 REST API(`/api/v1`)와 OAuth2 공급자(`/login/oauth/authorize`, `/login/oauth/access_token`)를 제공하는 Forgejo 와 Gitea 서버에서 동작합니다. Forgejo 15 에서 검증했으며, OAuth 로그인, 리뷰어 요청, OAuth 토큰으로 머지하는 것과 함께 머지 정책도 확인했습니다. 여러 페이지에 걸친 커밋 상태 읽기, 작성된 커밋에서만 유효한 승인, merge commit 과 squash 머지입니다.
+
+### HTTPS Git 인증
+
+CLI와 Git에서 같은 PAT를 쓰려면 `~/.sdlc-tools/forgejo.json`에 아래 형식으로
+저장합니다. 파일은 `0600`, 디렉터리는 `0700` 권한으로 설정하세요. 토큰이
+평문으로 들어 있으므로 저장소나 공유 백업에 포함하지 마세요.
+
+```json
+{
+  "origin": "https://forgejo.example.com",
+  "token": "<개인 액세스 토큰>"
+}
+```
+
+CLI는 일치하는 HTTPS 서버에 이 토큰을 사용하고, 파일이 있으면 OS 자격 증명
+저장 명령을 비활성화합니다. Git에도 같은 호스트로 인증 도우미를 등록합니다.
+아래 호스트와 사용자 이름은 실제 값으로 바꾸세요.
+
+```sh
+git config --global credential.https://forgejo.example.com.username my-user
+git config --global --unset-all credential.https://forgejo.example.com.helper
+git config --global --add credential.https://forgejo.example.com.helper ""
+git config --global --add credential.https://forgejo.example.com.helper "sdlc-forgejo forgejo.example.com"
+```
+
+빈 도우미 항목은 이 호스트가 상속한 도우미를 지웁니다. 도우미는 등록한 호스트의
+HTTPS 요청에만 토큰을 제공하고 Git의 저장·삭제 요청은 무시합니다. 토큰 파일이
+없을 때는 실행 환경의 `SDLC_FORGEJO_TOKEN`도 사용할 수 있습니다.

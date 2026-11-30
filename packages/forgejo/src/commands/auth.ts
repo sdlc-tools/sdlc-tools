@@ -18,6 +18,7 @@ import {
   TOKEN_ENV,
 } from '../session.js';
 import { LOGIN_COMMAND, resolveToolSettings } from '../settings.js';
+import { requireKeychainMode, TOKEN_FILE } from '../token-file.js';
 import { serverOptions } from './shared.js';
 
 const UNREGISTERED_REDIRECT_HINT =
@@ -70,6 +71,7 @@ export function authGroup() {
       'printf %s "$TOKEN" | sdlc-forgejo auth login --host https://git.example.com --with-token',
     ],
     async run({ options }, context) {
+      await requireKeychainMode(context.homedir, context.platform);
       const { values } = await resolveToolSettings(
         context,
         ['host', 'profile', 'clientId', 'callbackPort', 'scopes'],
@@ -164,6 +166,12 @@ export function authGroup() {
       const user = await session.api.currentUser();
       const credential = session.oauth?.credential ?? session.resolved.credential;
       const expiresAt = credential.kind === 'oauth' ? credential.expiresAt : undefined;
+      const source = session.resolved.source;
+      const credentialLocation = {
+        env: TOKEN_ENV + ' variable',
+        file: TOKEN_FILE,
+        keychain: 'keychain',
+      }[source];
       return {
         data: {
           host: session.server.baseUrl,
@@ -173,7 +181,7 @@ export function authGroup() {
           source: session.resolved.source,
           expiresAt: iso(expiresAt),
         },
-        text: `Signed in to ${session.server.baseUrl} as ${user.login} (${credential.kind}, from the ${session.resolved.source === 'env' ? TOKEN_ENV + ' variable' : 'keychain'}).`,
+        text: `Signed in to ${session.server.baseUrl} as ${user.login} (${credential.kind}, from the ${credentialLocation}).`,
       };
     },
   });
@@ -190,6 +198,7 @@ export function authGroup() {
         profile: options.profile,
       });
       const { server, target } = targetFor({ ...values, clientId: undefined });
+      await requireKeychainMode(context.homedir, context.platform);
       const removed = await forgetSession(context, target);
       return {
         data: { host: server.baseUrl, removed },
