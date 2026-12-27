@@ -16,7 +16,7 @@ pnpm install
 | `pnpm test`      | Vitest, against the live sources.                                     |
 | `pnpm build`     | Emits `dist/` for every package with `tsc`.                           |
 
-Pull requests run the same checks in CI on the lowest supported Node version.
+For local development, run `nvm use` to select the Node.js LTS version in `.nvmrc`. Pull requests run the same checks on that version and the lowest supported Node.js version.
 
 ### Operating system keychain tests
 
