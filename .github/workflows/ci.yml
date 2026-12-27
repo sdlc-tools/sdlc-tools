@@ -1,8 +1,6 @@
 name: CI
 
-# Review evidence for pull requests, including those from forks. The same four
-# checks run locally with `pnpm lint`, `pnpm typecheck`, `pnpm test` and
-# `pnpm build`. Runs only for pull requests, so a commit is never checked twice.
+# Check both the minimum supported Node version and the development LTS.
 on:
   pull_request:
   workflow_dispatch:
@@ -33,6 +31,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           HUSKY: '0'
+
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  lts:
+    name: Node LTS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
 
       - run: pnpm lint
       - run: pnpm format:check
